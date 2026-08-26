@@ -16,7 +16,7 @@ agreeing.
 ## What runs
 
 ```
-.venv\Scripts\python.exe -m pytest                     83 tests, ~24 s, 0 model calls
+.venv\Scripts\python.exe -m pytest                     113 tests, ~22 s, 0 model calls
 .venv\Scripts\python.exe bench\mcp_smoke.py            every protocol path, live
 .venv\Scripts\python.exe bench\broken_case.py          the planted fault, four ways
 .venv\Scripts\python.exe bench\bench.py --repeats 100  the numbers
@@ -56,6 +56,65 @@ It distinguishes eight failures, each with a `remedy` line, because an agent's
 next move differs for every one of them: `ServerUnavailable`, `ToolNotFound`,
 `ArgumentMismatch`, `CallTimeout`, `ToolFailed`, `MalformedResponse`,
 `ContractViolation`, `ToolReportedError`.
+
+### The claim layer — `python -m slate.claims_server`
+
+The step missing between "retrieved some text" and "these two papers disagree".
+Without it, contradiction detection is a model asked to compare two sentences,
+which is the thing that manufactures false disagreement.
+
+A `Claim` is therefore not a sentence. It is a sentence plus the conditions under
+which it was asserted — population, intervention, outcome measure, conditions,
+methodology, measurement — and two claims are comparable only when those line up.
+**`None` on any axis means NOT RECORDED, never "not applicable"**, and an opposed
+pair with any axis unrecorded returns `INSUFFICIENT_INFORMATION` rather than a
+contradiction.
+
+| tool | what it does |
+|---|---|
+| `claim_relations()` | the eight verdicts and when each applies |
+| `record_claim(source_path, quote, ...)` | locates the quote in the real file, or **refuses** |
+| `compare_claims(left, right)` | the verdict, both quotes, and the reason |
+
+`CONTRADICTS` is the narrowest verdict, not the default. It requires the same
+subject, predicate and object, every comparability axis recorded *and equal*, and
+opposite polarity. Everything short of that is `DIFFERENT_CONDITION`,
+`DIFFERENT_SCOPE`, `QUALIFIES`, `SUPERSEDES` or `INSUFFICIENT_INFORMATION`.
+
+Two rules exist because a working scientist trips them:
+
+- **A registered prediction against its own result is `QUALIFIES`, never a
+  contradiction.** Otherwise every honest pre-registration contradicts its own
+  paper, and the practice that most deserves credit scores worst.
+- **A source withdrawing its own earlier claim is `SUPERSEDES`**, reported with
+  the withdrawn side first — a correction, never two papers disagreeing.
+
+Nothing in the layer calls a model. Every verdict is a pure function of two
+dataclasses, which is what makes it arguable: you can point at the step.
+
+#### Run over a real case
+
+`voxbench`'s pitch-direction result: a registered prediction, a contaminated
+run, two defensible F0 corrections that give opposite answers, and a withdrawal.
+Five quotes, anchored by `locate()` in `PREREGISTRATION.md` and `PAPER_DRAFT.md`
+on disk. Ten pairs, **zero contradictions reported**.
+
+The load-bearing pair is *correction A* against *correction B* →
+`different_condition`, naming `conditions` as the axis. The paper spends a page
+arguing exactly that: the two corrections disagree, and the disagreement is about
+which F0-cleaning rule was applied, not about direction. The layer reaches the
+same judgement from structure alone.
+
+#### The defect this found
+
+An earlier run over five papers in this estate returned two contradictions and
+**both were false**. One was my input. The other was the code: comparability was
+decided from subject and object alone, so `discrimination improves-with window-
+length` and `discrimination insufficient-for window-length` — two true sentences
+one paragraph apart — compared as one assertion with opposite polarity. The
+predicate is now part of comparability, and differently worded predicates are
+refused rather than assumed equal. `tests/test_claims.py` carries it as a named
+regression.
 
 ---
 
@@ -153,12 +212,22 @@ answer, because that would spend a production model call.
 
 ## Honest limits
 
-- **Nothing is committed, pushed or published.** No git repository here yet.
+- **On GitHub, not on PyPI.** No package is published and no version is released.
 - **The workflows have never run anywhere but this machine.** Every number is
   local, on Windows, with a TTS container and two tracing backends also running.
-- **Not registered in the five `.mcp.json` config files.** An MCP path change must
-  update all five or the tool breaks in exactly one client, and that is the
-  owner's approval, not this track's. The block to add is at the end of this file.
+- **Registered in 1 of the 5 `.mcp.json` config files** — `web\.mcp.json` only, as
+  `slate` and `slate-claims`. It therefore works in one client and not the others,
+  which is the hazard `PROTOCOL.md` records. The remaining four are the owner's
+  approval, not this track's; the block to add is at the end of this file.
+- **The claim layer matches axes by string equality.** "4 speakers" and "four
+  speakers" are one population to a reader and two conditions to `compare()`.
+  A narrowing — one population being a subset of another — is not recognised
+  either, and comes back `DIFFERENT_CONDITION` instead of `QUALIFIES`. Both are
+  asserted as tests in `TestHonestLimits`, not written as caveats.
+- **Filling the axes is the unsolved half.** `compare()` is deterministic and
+  tested; deciding what a paper's population and measurement actually *were* is
+  still a human reading the paper. The layer refuses to guess, which is correct
+  and is also the reason it does not yet run unattended over a corpus.
 - **A meaning change passes every check here.** ADR 003, and the test that says so.
 - **The server needs a sibling checkout.** `SLATE_AGENT_PATH`, defaulting to
   `Desktop\portfolio_agent`. Tests that need the index skip cleanly without it.
@@ -196,12 +265,14 @@ and not another (`PROTOCOL.md`):
 ```
 src/slate/
   corpus_server.py   the three tools, the typed responses, the declared contract
+  claims.py          claims, comparability axes, the eight relations, compare()
+  claims_server.py   record_claim / compare_claims / claim_relations over MCP
   client.py          discovery, argument checking, deadlines, verification
   contract.py        versions, a JSON Schema subset, the surface digest
   expectations.py    the client's own copy of the contract — a copy on purpose
   errors.py          eight failures, each with a remedy
   cli.py             doctor / scopes / search / document, all through the client
-tests/               83 tests
+tests/               113 tests
 bench/
   bench.py           the numbers, and --write regenerates results/latency.md
   broken_case.py     the planted fault, four ways
