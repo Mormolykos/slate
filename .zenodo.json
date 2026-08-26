@@ -1,0 +1,47 @@
+{
+  "title": "slate: a verifying MCP client and a deterministic scientific claim-comparison layer",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Gkilis, Panagiotis",
+      "affiliation": "BedVibe Studios"
+    }
+  ],
+  "description": "<p><strong>slate</strong> is a Model Context Protocol client that validates what a server tells it, a retrieval server worth consuming, and a deterministic layer that decides when two scientific findings actually disagree.</p><p><strong>The claim layer.</strong> Asking a language model whether two findings contradict each other compares two sentences, and sentences differ for reasons that are not disagreement: the populations differ, the dose differs, the instrument differs, the definition differs. A claim here is therefore a sentence <em>plus the conditions under which it was asserted</em>, across six comparability axes (population, intervention, outcome measure, conditions, methodology, measurement). An unset axis means NOT RECORDED &mdash; the paper did not say &mdash; never &ldquo;not applicable&rdquo;, and it never quietly matches.</p><p><strong>A contradiction is the narrowest verdict, not the default.</strong> Of eight relations, CONTRADICTS requires the same subject, predicate and object, every comparability axis recorded <em>and equal</em>, opposite polarity, and nothing unrecorded that could explain the difference. An opposed pair with any axis unrecorded returns INSUFFICIENT_INFORMATION. Two relations exist because working scientists trip them: a registered prediction paired with its own result returns QUALIFIES rather than a contradiction, and a source withdrawing its own earlier claim returns SUPERSEDES &mdash; self-correction, not inter-paper disagreement.</p><p><strong>Provenance is quote-anchored and refusable.</strong> Every claim carries the exact passage it rests on; the system locates that passage in the source file and records character offsets. A quote that is not present in its source raises rather than returns, and a quote occurring more than once is refused because the offset would be a guess. No verdict calls a model: every judgement is a pure function of two frozen dataclasses, returned with its reason and both quotes so a reader can disagree with the specific step.</p><p><strong>Contract verification.</strong> The client names no tool at import time; it discovers what a server advertises and checks every later call against that. It distinguishes eight failures, each with its own remedy. A pinned surface digest hashes tool names, argument schemas, required response fields <em>and the declared meaning of each field</em>, because the one fault no protocol can catch is a field that keeps its name and type while its meaning changes. The protocol boundary is measured at 1.85 ms p50, roughly the cost of the retrieval it wraps.</p><p>113 tests, zero model calls, four architecture decision records.</p>",
+  "keywords": [
+    "Model Context Protocol",
+    "MCP",
+    "contradiction detection",
+    "scientific claims",
+    "claim comparison",
+    "evidence synthesis",
+    "provenance",
+    "retrieval-augmented generation",
+    "contract testing",
+    "schema validation",
+    "LLM agents",
+    "AI safety",
+    "reproducibility",
+    "pre-registration"
+  ],
+  "access_right": "open",
+  "language": "eng",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Mormolykos/slate",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://tts.bedvibe.studio/portfolio/claim-comparison/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.21921958",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}
